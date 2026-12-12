@@ -1,0 +1,64 @@
+一、分组统计
+1. 按大区统计 2025 年第一季度的 GMV，从高到低排序 SELECT r.region_name, SUM(f.order_amount) AS GMV FROM fact_order f JOIN dim_region r USING(region_id) JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1' GROUP BY r.region_name ORDER BY GMV DESC; 预期 5 行：华东 107373.00 / 华南 70202.00 / 华北 41099.50 / 西南 31528.00 / 华中 28957.00
+
+2. 按商品品类统计 2025 年 3 月的销售额 SELECT p.category, SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_product p USING(product_id) JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.month=3 GROUP BY p.category ORDER BY 销售额 DESC; 预期 6 行：手机数码 62190.00 / 家用电器 19196.00 / 鞋靴 4396.00 / 服饰 2593.00 / 食品饮料 1115.00 / 休闲零食 630.00
+
+3. 按会员等级统计 2025 年第一季度的订单数 SELECT c.member_level, COUNT(*) AS 订单数 FROM fact_order f JOIN dim_customer c USING(customer_id) JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1' GROUP BY c.member_level ORDER BY 订单数 DESC; 预期 4 行：黄金 34 / 白银 30 / 青铜 26 / 铂金 25（合计 115）
+
+4. 按品牌统计 2025 年第一季度的销量 SELECT p.brand, SUM(f.order_quantity) AS 销量 FROM fact_order f JOIN dim_product p USING(product_id) JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1' GROUP BY p.brand ORDER BY 销量 DESC; 预期 15 行，前五：蒙牛 183 / 奥利奥 167 / 乐事 131 / 雀巢 63 / 优衣库 10；总销量 622
+
+5. 按省份统计 2025 年第一季度的订单金额 SELECT r.province, SUM(f.order_amount) AS 金额 FROM fact_order f JOIN dim_region r USING(region_id) JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1' GROUP BY r.province ORDER BY 金额 DESC; 预期 6 行：广东省 70202.00 / 上海市 60210.00 / 浙江省 47163.00 / 北京市 41099.50 / 四川省 31528.00 / 湖北省 28957.00
+
+6. 按月份统计 2025 年第一季度的销售额 SELECT d.month, SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.year=2025 GROUP BY d.month ORDER BY d.month; 预期 3 行：1 月 109030.50 / 2 月 80009.00 / 3 月 90120.00
+
+二、TopN
+7. 查询华东地区 2025 年第一季度销售额最高的前 5 个商品 SELECT p.product_name, SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_product p USING(product_id) JOIN dim_region r USING(region_id) JOIN dim_date d USING(date_id) WHERE r.region_name='华东' AND d.year=2025 AND d.quarter='Q1' GROUP BY p.product_name ORDER BY 销售额 DESC LIMIT 5; 预期：Galaxy S24 Ultra 28497.00 / Mate 60 Pro 27996.00 / iPhone 15 Pro 17998.00 / 戴森 V15 吸尘器 10998.00 / 美的空调 KFR-35GW 6400.00
+
+8. 查询 2025 年第一季度销量前 5 的品牌 ... GROUP BY p.brand ORDER BY 销量 DESC LIMIT 5 预期：蒙牛 183 / 奥利奥 167 / 乐事 131 / 雀巢 63 / 优衣库 10
+
+9. 找出 2025 年第一季度 GMV 最高的 3 个大区 SELECT r.region_name, SUM(f.order_amount) AS GMV FROM ... GROUP BY r.region_name ORDER BY GMV DESC LIMIT 3 预期：华东 107373.00 / 华南 70202.00 / 华北 41099.50
+
+10. 查询 2025 年第一季度销售额前 5 的商品品类 SELECT p.category, SUM(f.order_amount) AS 销售额 FROM ... GROUP BY p.category ORDER BY 销售额 DESC LIMIT 5 预期：手机数码 194771.00 / 家用电器 60788.00 / 鞋靴 13188.00 / 服饰 6683.00 / 食品饮料 2490.00
+
+11. 查询 2025 年第一季度订单金额最高的前 5 个客户 SELECT c.customer_name, SUM(f.order_amount) AS 金额 FROM fact_order f JOIN dim_customer c USING(customer_id) JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1' GROUP BY c.customer_name ORDER BY 金额 DESC LIMIT 5; 预期：李伟 20764.50 / 徐浩 19694.00 / 何娜 19644.00 / 高梅 19500.00 / 胡杰 18982.50
+
+12. 查询 2025 年 3 月订单数最多的前 3 个品类 SELECT p.category, COUNT(*) AS 订单数 FROM ... WHERE d.year=2025 AND d.month=3 GROUP BY p.category ORDER BY 订单数 DESC LIMIT 3 预期：手机数码 10，另两个并列 9（食品饮料、休闲零食）。并列题，顺序不同不算错，只要计数对。
+
+三、多表关联
+13. 华东地区各品类 2025 年第一季度的 GMV SELECT p.category, SUM(f.order_amount) AS GMV FROM fact_order f JOIN dim_product p USING(product_id) JOIN dim_region r USING(region_id) JOIN dim_date d USING(date_id) WHERE r.region_name='华东' AND d.year=2025 AND d.quarter='Q1' GROUP BY p.category ORDER BY GMV DESC; 预期 6 行：手机数码 78688.00 / 家用电器 20095.00 / 鞋靴 4396.00 / 服饰 2794.00 / 食品饮料 875.00 / 休闲零食 525.00（合计 107373.00）
+
+14. 女性客户 2025 年第一季度的销售额 SELECT SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_customer c USING(customer_id) JOIN dim_date d USING(date_id) WHERE c.gender='女' AND d.year=2025 AND d.quarter='Q1'; 预期：143789.00（62 笔订单）
+
+15. 铂金会员 2025 年 3 月的订单数 SELECT COUNT(*) AS 订单数 FROM fact_order f JOIN dim_customer c USING(customer_id) JOIN dim_date d USING(date_id) WHERE c.member_level='铂金' AND d.year=2025 AND d.month=3; 预期：10
+
+16. 广东省 2025 年第一季度的销售额和订单数 SELECT SUM(f.order_amount) AS 销售额, COUNT(*) AS 订单数 FROM fact_order f JOIN dim_region r USING(region_id) JOIN dim_date d USING(date_id) WHERE r.province='广东省' AND d.year=2025 AND d.quarter='Q1'; 预期：70202.00 与 26
+
+17. 统计各会员等级在各大区的销售额 SELECT c.member_level, r.region_name, SUM(f.order_amount) AS GMV FROM fact_order f JOIN dim_customer c USING(customer_id) JOIN dim_region r USING(region_id) JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1' GROUP BY c.member_level, r.region_name ORDER BY GMV DESC; 预期：12 行（4 个等级 × 3 个大区），GMV 合计 279159.50
+
+18. 2025 年第一季度北京市购买手机数码的销售额 SELECT SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_product p USING(product_id) JOIN dim_region r USING(region_id) JOIN dim_date d USING(date_id) WHERE r.province='北京市' AND p.category='手机数码' AND d.year=2025 AND d.quarter='Q1'; 预期：26896.00（4 笔）
+
+四、时间口径
+19. 2025 年第一季度的销售额 SELECT SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1'; 预期：279159.50
+
+20. 2025 年 3 月的销售额 SELECT SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.month=3; 预期：90120.00
+
+21. 查询 2025 年 1 月 1 日至 2025 年 3 月 31 日的订单数 SELECT COUNT(*) AS 订单数 FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.month IN (1,2,3); 预期：115
+
+22. 对比 2025 年 1 月和 3 月的销售额 SELECT d.month, SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.month IN (1,3) GROUP BY d.month ORDER BY d.month; 预期：1 月 109030.50 / 3 月 90120.00
+
+23. 2025 年全年的销售额 SELECT SUM(f.order_amount) AS 销售额 FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.year=2025; 预期：279159.50（数据只到 Q1）。模型若按“当前日期”或“近一年”过滤会得到 0 —— 判失败，这题考的就是它是否遵守时间口径。
+
+24. 查询 2025 年 1 月 15 日的订单金额 SELECT SUM(f.order_amount) AS 金额 FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.date_id=20250115; 预期：6999.00（1 笔）
+
+五、指标口径
+25. 2025 年第一季度的 GMV SELECT SUM(f.order_amount) AS GMV FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1'; 预期：279159.50
+
+26. 2025 年第一季度的 AOV SELECT AVG(f.order_amount) AS AOV FROM fact_order f JOIN dim_date d USING(date_id) WHERE d.year=2025 AND d.quarter='Q1'; 预期：2427.47（若模型给出 5.41 左右，说明踩了上面那个配置 bug）
+
+27. 华东地区 2025 年第一季度的 AOV ... WHERE r.region_name='华东' AND d.year=2025 AND d.quarter='Q1' 预期：2440.30
+
+28. 2025 年 3 月各品类的 AOV SELECT p.category, AVG(f.order_amount) AS AOV FROM ... WHERE d.year=2025 AND d.month=3 GROUP BY p.category 预期：手机数码 6219.00 / 家用电器 3199.33 / 鞋靴 1099.00 / 服饰 648.25 / 食品饮料 123.89 / 休闲零食 70.00
+
+29. 2025 年第一季度的成交总额和平均订单金额 SELECT SUM(f.order_amount) AS 成交总额, AVG(f.order_amount) AS 平均订单金额 FROM ... WHERE d.year=2025 AND d.quarter='Q1'; 预期：279159.50 与 2427.47。这题专测别名识别（成交总额=GMV，平均订单金额=AOV），容易生成两列或两行。
+
+30. 2025 年第一季度各会员等级的 AOV SELECT c.member_level, AVG(f.order_amount) AS AOV FROM ... WHERE d.year=2025 AND d.quarter='Q1' GROUP BY c.member_level 预期：黄金 2946.43 / 白银 2369.80 / 铂金 2307.16 / 青铜 1931.08
